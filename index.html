@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeKenny</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      color: white;
+      background: linear-gradient(160deg, #101b2d, #172f45, #101820);
+      text-align: center;
+      padding: 30px 16px;
+    }
+    .container {
+      max-width: 520px;
+      margin: 30px auto;
+      padding: 28px 22px;
+      background: #ffffff0d;
+      border: 1px solid #ffffff25;
+      border-radius: 20px;
+    }
+    img { width: 190px; max-width: 80%; border-radius: 16px; }
+    h1 { color: #ff9b35; font-size: 38px; margin-bottom: 8px; }
+    p { color: #cbd5e1; line-height: 1.5; }
+    button {
+      background: #ff922e;
+      color: #17202c;
+      border: 0;
+      padding: 15px 24px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 15px 0;
+    }
+    button:disabled { opacity: .6; cursor: wait; }
+    .panel {
+      background: #00000030;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+      overflow-wrap: anywhere;
+    }
+    .label { color: #9caec0; font-size: 13px; }
+    .value { font-size: 18px; margin-top: 7px; }
+    #status { color: #ffbd76; }
+    footer { color: #8293a6; font-size: 12px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="https://saibot3012.github.io/safekenny-metadata/safekenny-metadata-site/safekenny.png" alt="SafeKenny">
+    <h1>SafeKenny</h1>
+    <p>Connect your wallet. Enter the challenge.</p>
+
+    <button id="connect">Connect Phantom Wallet</button>
+
+    <div class="panel">
+      <div class="label">NETWORK</div>
+      <div class="value">Solana Devnet</div>
+    </div>
+
+    <div class="panel">
+      <div class="label">WALLET</div>
+      <div class="value" id="wallet">Not connected</div>
+    </div>
+
+    <div class="panel">
+      <div class="label">SAFEKENNY BALANCE</div>
+      <div class="value" id="balance">--</div>
+    </div>
+
+    <p id="status">Connect your Phantom wallet to begin.</p>
+    <footer>SafeKenny • Development version • Devnet only</footer>
+  </div>
+
+  <script type="module">
+    import { Connection, PublicKey } from
+      "https://esm.sh/@solana/web3.js@1.98.4";
+
+    const RPC = "https://api.devnet.solana.com";
+    const MINT = new PublicKey(
+      "4Fq98dX2qB4Gudt8rSE6CoNMrxMsodjzcdqU8Khq7rhE"
+    );
+
+    const connection = new Connection(RPC, "confirmed");
+
+    const button = document.getElementById("connect");
+    const walletText = document.getElementById("wallet");
+    const balanceText = document.getElementById("balance");
+    const statusText = document.getElementById("status");
+
+    button.addEventListener("click", async () => {
+      try {
+        if (!window.solana || !window.solana.isPhantom) {
+          statusText.textContent = "Please install Phantom wallet.";
+          return;
+        }
+
+        button.disabled = true;
+        statusText.textContent = "Connecting wallet...";
+
+        const response = await window.solana.connect();
+        const owner = response.publicKey;
+
+        walletText.textContent = owner.toBase58();
+        statusText.textContent = "Wallet connected. Checking token balance...";
+
+        const accounts = await connection.getParsedTokenAccountsByOwner(
+          owner,
+          { mint: MINT }
+        );
+
+        let total = 0;
+
+        for (const account of accounts.value) {
+          total += Number(
+            account.account.data.parsed.info.tokenAmount.uiAmountString || 0
+          );
+        }
+
+        balanceText.textContent = total.toLocaleString("en-US") +
+          " SAFEKENNY";
+
+        statusText.textContent = "Devnet wallet connected successfully.";
+      } catch (error) {
+        console.error(error);
+        statusText.textContent =
+          "Connection error. Check Phantom and make sure it is on Devnet.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
