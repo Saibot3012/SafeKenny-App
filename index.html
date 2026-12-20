@@ -8,48 +8,31 @@
 <style>
 * { box-sizing: border-box; }
 body {
-  margin: 0;
-  padding: 25px 15px;
-  min-height: 100vh;
-  text-align: center;
-  font-family: Arial, sans-serif;
-  color: white;
-  background: linear-gradient(150deg,#101b2d,#17364c,#101820);
+  margin: 0; padding: 25px 15px; min-height: 100vh;
+  text-align: center; font-family: Arial, sans-serif;
+  color: white; background: linear-gradient(150deg,#101b2d,#17364c,#101820);
 }
 .container {
-  max-width: 520px;
-  margin: 20px auto;
-  padding: 25px;
-  border: 1px solid #ffffff25;
-  border-radius: 20px;
+  max-width: 520px; margin: 20px auto; padding: 25px;
+  border: 1px solid #ffffff25; border-radius: 20px;
   background: #ffffff0d;
 }
 img { width: 180px; max-width: 80%; border-radius: 15px; }
 h1 { color: #ff9b35; font-size: 38px; margin-bottom: 5px; }
 p { color: #cbd5e1; line-height: 1.5; }
 button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 10px;
-  background: #ff922e;
-  color: #17202c;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
+  width: 100%; padding: 15px; margin-top: 12px;
+  border: 0; border-radius: 10px; background: #ff922e;
+  color: #17202c; font-size: 16px; font-weight: bold; cursor: pointer;
 }
 button:disabled { opacity: .5; cursor: not-allowed; }
 .panel {
-  background: #00000030;
-  padding: 15px;
-  margin-top: 15px;
-  border-radius: 12px;
-  overflow-wrap: anywhere;
+  background: #00000030; padding: 15px; margin-top: 15px;
+  border-radius: 12px; overflow-wrap: anywhere;
 }
 .label { color: #9caec0; font-size: 13px; }
 .value { margin-top: 8px; font-size: 17px; }
-#status { color: #ffbd76; margin-top: 20px; }
+#status { color: #ffbd76; margin-top: 20px; overflow-wrap: anywhere; }
 footer { color: #8293a6; font-size: 12px; margin-top: 25px; }
 </style>
 </head>
@@ -64,33 +47,32 @@ footer { color: #8293a6; font-size: 12px; margin-top: 25px; }
 <button id="connect">Connect Phantom Wallet</button>
 
 <div class="panel">
-<div class="label">NETWORK</div>
-<div class="value">Solana Devnet</div>
+  <div class="label">NETWORK</div>
+  <div class="value">Solana Devnet</div>
 </div>
 
 <div class="panel">
-<div class="label">CONNECTED WALLET</div>
-<div class="value" id="wallet">Not connected</div>
+  <div class="label">CONNECTED WALLET</div>
+  <div class="value" id="wallet">Not connected</div>
 </div>
 
 <div class="panel">
-<div class="label">YOUR SAFEKENNY BALANCE</div>
-<div class="value" id="balance">--</div>
+  <div class="label">YOUR SAFEKENNY BALANCE</div>
+  <div class="value" id="balance">--</div>
 </div>
 
 <div class="panel">
-<div class="label">MINIMUM ENTRY (TEST)</div>
-<div class="value">100 SAFEKENNY</div>
+  <div class="label">MINIMUM ENTRY (TEST)</div>
+  <div class="value">100 SAFEKENNY</div>
 </div>
 
 <button id="verify" disabled>Verify eligibility</button>
 <button id="register" disabled>Register for challenge</button>
 
 <div id="status">Connect your Phantom wallet to begin.</div>
+<div id="participant"></div>
 
-<footer>
-SafeKenny • Development version • Devnet only
-</footer>
+<footer>SafeKenny • Development version • Devnet only</footer>
 </div>
 
 <script type="module">
@@ -98,88 +80,150 @@ import { Connection, PublicKey } from
 "https://esm.sh/@solana/web3.js@1.98.4";
 
 const connection = new Connection(
-"https://api.devnet.solana.com",
-"confirmed"
+  "https://api.devnet.solana.com", "confirmed"
 );
 
-const mint = new PublicKey(
-"4Fq98dX2qB4Gudt8rSE6CoNMrxMsodjzcdqU8Khq7rhE"
+const MINT = new PublicKey(
+  "4Fq98dX2qB4Gudt8rSE6CoNMrxMsodjzcdqU8Khq7rhE"
 );
 
-const connectButton = document.getElementById("connect");
-const verifyButton = document.getElementById("verify");
-const registerButton = document.getElementById("register");
+const FUNCTION_URL =
+"https://deinmstvcidiaaekfbzj.supabase.co/functions/v1/super-worker";
 
-const walletText = document.getElementById("wallet");
-const balanceText = document.getElementById("balance");
-const statusText = document.getElementById("status");
+const SUPABASE_KEY =
+"sb_publishable_Uxqe-cCszx8pARqm-T0TOg_ia8DdSP2";
 
-let connectedWallet = null;
-let tokenBalance = 0;
+const CHALLENGE_ID = "devnet-test-001";
+
+const $ = id => document.getElementById(id);
+
+let wallet = null;
+let balance = 0;
 let eligible = false;
 
-connectButton.addEventListener("click", async () => {
+function encodeBase58(bytes) {
+  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  let zeros = 0;
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+
+  let value = 0n;
+  for (const byte of bytes) {
+    value = value * 256n + BigInt(byte);
+  }
+
+  let result = "";
+  while (value > 0n) {
+    const remainder = Number(value % 58n);
+    result = alphabet[remainder] + result;
+    value /= 58n;
+  }
+
+  return "1".repeat(zeros) + result;
+}
+
+$("connect").addEventListener("click", async () => {
   try {
-    if (!window.solana || !window.solana.isPhantom) {
-      statusText.textContent = "Please install Phantom.";
+    if (!window.solana?.isPhantom) {
+      $("status").textContent = "Please install Phantom.";
       return;
     }
 
-    statusText.textContent = "Connecting...";
+    $("status").textContent = "Connecting to Phantom...";
 
     const response = await window.solana.connect();
-    connectedWallet = response.publicKey;
+    wallet = response.publicKey;
 
-    walletText.textContent = connectedWallet.toBase58();
+    $("wallet").textContent = wallet.toBase58();
 
     const accounts = await connection.getParsedTokenAccountsByOwner(
-      connectedWallet,
-      { mint }
+      wallet, { mint: MINT }
     );
 
-    tokenBalance = accounts.value.reduce((total, account) => {
+    balance = accounts.value.reduce((total, account) => {
       return total + Number(
         account.account.data.parsed.info.tokenAmount.uiAmountString || 0
       );
     }, 0);
 
-    balanceText.textContent =
-      tokenBalance.toLocaleString("en-US") + " SAFEKENNY";
+    $("balance").textContent =
+      balance.toLocaleString("en-US") + " SAFEKENNY";
 
-    verifyButton.disabled = false;
-    registerButton.disabled = true;
     eligible = false;
+    $("verify").disabled = false;
+    $("register").disabled = true;
+    $("participant").textContent = "";
 
-    statusText.textContent = "Wallet connected. Verify your eligibility.";
+    $("status").textContent = "Wallet connected. Verify eligibility.";
 
   } catch (error) {
     console.error(error);
-    statusText.textContent = "Connection error. Check Phantom Devnet.";
+    $("status").textContent = "Connection error: " + error.message;
   }
 });
 
-verifyButton.addEventListener("click", () => {
-  eligible = tokenBalance >= 100;
+$("verify").addEventListener("click", () => {
+  eligible = balance >= 100;
 
   if (eligible) {
-    statusText.textContent =
-      "Congratulations! You meet the test entry requirement.";
-    registerButton.disabled = false;
+    $("status").textContent =
+      "You meet the test entry requirement.";
+    $("register").disabled = false;
   } else {
-    statusText.textContent =
-      "You need at least 100 SAFEKENNY to enter this test.";
-    registerButton.disabled = true;
+    $("status").textContent =
+      "You need at least 100 SAFEKENNY.";
+    $("register").disabled = true;
   }
 });
 
-registerButton.addEventListener("click", () => {
-  if (!connectedWallet || !eligible) return;
+$("register").addEventListener("click", async () => {
+  try {
+    if (!wallet || !eligible || !window.solana.signMessage) {
+      $("status").textContent = "Wallet signature is unavailable.";
+      return;
+    }
 
-  statusText.textContent =
-    "Registration successful! Wallet: " +
-    connectedWallet.toBase58();
+    $("register").disabled = true;
+    $("status").textContent = "Please approve the message in Phantom.";
 
-  registerButton.disabled = true;
+    const message =
+      `SafeKenny registration\nWallet: ${wallet.toBase58()}\nChallenge: ${CHALLENGE_ID}\nNetwork: devnet`;
+
+    const signed = await window.solana.signMessage(
+      new TextEncoder().encode(message), "utf8"
+    );
+
+    const signature = encodeBase58(signed.signature);
+
+    $("status").textContent = "Verifying balance and registering...";
+
+    const response = await fetch(FUNCTION_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_KEY
+      },
+      body: JSON.stringify({
+        wallet: wallet.toBase58(),
+        challengeId: CHALLENGE_ID,
+        signature
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Registration failed");
+    }
+
+    $("status").textContent = "Registration successful!";
+    $("participant").textContent =
+      "Participant ID: " + result.participant.id;
+
+  } catch (error) {
+    console.error(error);
+    $("status").textContent = "Registration error: " + error.message;
+    $("register").disabled = false;
+  }
 });
 </script>
 </body>
