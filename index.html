@@ -2,140 +2,185 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SafeKenny</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Arial, sans-serif;
-      color: white;
-      background: linear-gradient(160deg, #101b2d, #172f45, #101820);
-      text-align: center;
-      padding: 30px 16px;
-    }
-    .container {
-      max-width: 520px;
-      margin: 30px auto;
-      padding: 28px 22px;
-      background: #ffffff0d;
-      border: 1px solid #ffffff25;
-      border-radius: 20px;
-    }
-    img { width: 190px; max-width: 80%; border-radius: 16px; }
-    h1 { color: #ff9b35; font-size: 38px; margin-bottom: 8px; }
-    p { color: #cbd5e1; line-height: 1.5; }
-    button {
-      background: #ff922e;
-      color: #17202c;
-      border: 0;
-      padding: 15px 24px;
-      border-radius: 10px;
-      font-weight: bold;
-      font-size: 16px;
-      cursor: pointer;
-      margin: 15px 0;
-    }
-    button:disabled { opacity: .6; cursor: wait; }
-    .panel {
-      background: #00000030;
-      border-radius: 12px;
-      padding: 16px;
-      margin-top: 16px;
-      overflow-wrap: anywhere;
-    }
-    .label { color: #9caec0; font-size: 13px; }
-    .value { font-size: 18px; margin-top: 7px; }
-    #status { color: #ffbd76; }
-    footer { color: #8293a6; font-size: 12px; margin-top: 24px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeKenny</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 25px 15px;
+  min-height: 100vh;
+  text-align: center;
+  font-family: Arial, sans-serif;
+  color: white;
+  background: linear-gradient(150deg,#101b2d,#17364c,#101820);
+}
+.container {
+  max-width: 520px;
+  margin: 20px auto;
+  padding: 25px;
+  border: 1px solid #ffffff25;
+  border-radius: 20px;
+  background: #ffffff0d;
+}
+img { width: 180px; max-width: 80%; border-radius: 15px; }
+h1 { color: #ff9b35; font-size: 38px; margin-bottom: 5px; }
+p { color: #cbd5e1; line-height: 1.5; }
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #ff922e;
+  color: #17202c;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: not-allowed; }
+.panel {
+  background: #00000030;
+  padding: 15px;
+  margin-top: 15px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.label { color: #9caec0; font-size: 13px; }
+.value { margin-top: 8px; font-size: 17px; }
+#status { color: #ffbd76; margin-top: 20px; }
+footer { color: #8293a6; font-size: 12px; margin-top: 25px; }
+</style>
 </head>
 <body>
-  <div class="container">
-    <img src="https://saibot3012.github.io/safekenny-metadata/safekenny-metadata-site/safekenny.png" alt="SafeKenny">
-    <h1>SafeKenny</h1>
-    <p>Connect your wallet. Enter the challenge.</p>
+<div class="container">
 
-    <button id="connect">Connect Phantom Wallet</button>
+<img src="https://saibot3012.github.io/safekenny-metadata/safekenny-metadata-site/safekenny.png" alt="SafeKenny">
 
-    <div class="panel">
-      <div class="label">NETWORK</div>
-      <div class="value">Solana Devnet</div>
-    </div>
+<h1>SafeKenny</h1>
+<p>Connect your wallet. Enter the challenge.</p>
 
-    <div class="panel">
-      <div class="label">WALLET</div>
-      <div class="value" id="wallet">Not connected</div>
-    </div>
+<button id="connect">Connect Phantom Wallet</button>
 
-    <div class="panel">
-      <div class="label">SAFEKENNY BALANCE</div>
-      <div class="value" id="balance">--</div>
-    </div>
+<div class="panel">
+<div class="label">NETWORK</div>
+<div class="value">Solana Devnet</div>
+</div>
 
-    <p id="status">Connect your Phantom wallet to begin.</p>
-    <footer>SafeKenny • Development version • Devnet only</footer>
-  </div>
+<div class="panel">
+<div class="label">CONNECTED WALLET</div>
+<div class="value" id="wallet">Not connected</div>
+</div>
 
-  <script type="module">
-    import { Connection, PublicKey } from
-      "https://esm.sh/@solana/web3.js@1.98.4";
+<div class="panel">
+<div class="label">YOUR SAFEKENNY BALANCE</div>
+<div class="value" id="balance">--</div>
+</div>
 
-    const RPC = "https://api.devnet.solana.com";
-    const MINT = new PublicKey(
-      "4Fq98dX2qB4Gudt8rSE6CoNMrxMsodjzcdqU8Khq7rhE"
+<div class="panel">
+<div class="label">MINIMUM ENTRY (TEST)</div>
+<div class="value">100 SAFEKENNY</div>
+</div>
+
+<button id="verify" disabled>Verify eligibility</button>
+<button id="register" disabled>Register for challenge</button>
+
+<div id="status">Connect your Phantom wallet to begin.</div>
+
+<footer>
+SafeKenny • Development version • Devnet only
+</footer>
+</div>
+
+<script type="module">
+import { Connection, PublicKey } from
+"https://esm.sh/@solana/web3.js@1.98.4";
+
+const connection = new Connection(
+"https://api.devnet.solana.com",
+"confirmed"
+);
+
+const mint = new PublicKey(
+"4Fq98dX2qB4Gudt8rSE6CoNMrxMsodjzcdqU8Khq7rhE"
+);
+
+const connectButton = document.getElementById("connect");
+const verifyButton = document.getElementById("verify");
+const registerButton = document.getElementById("register");
+
+const walletText = document.getElementById("wallet");
+const balanceText = document.getElementById("balance");
+const statusText = document.getElementById("status");
+
+let connectedWallet = null;
+let tokenBalance = 0;
+let eligible = false;
+
+connectButton.addEventListener("click", async () => {
+  try {
+    if (!window.solana || !window.solana.isPhantom) {
+      statusText.textContent = "Please install Phantom.";
+      return;
+    }
+
+    statusText.textContent = "Connecting...";
+
+    const response = await window.solana.connect();
+    connectedWallet = response.publicKey;
+
+    walletText.textContent = connectedWallet.toBase58();
+
+    const accounts = await connection.getParsedTokenAccountsByOwner(
+      connectedWallet,
+      { mint }
     );
 
-    const connection = new Connection(RPC, "confirmed");
+    tokenBalance = accounts.value.reduce((total, account) => {
+      return total + Number(
+        account.account.data.parsed.info.tokenAmount.uiAmountString || 0
+      );
+    }, 0);
 
-    const button = document.getElementById("connect");
-    const walletText = document.getElementById("wallet");
-    const balanceText = document.getElementById("balance");
-    const statusText = document.getElementById("status");
+    balanceText.textContent =
+      tokenBalance.toLocaleString("en-US") + " SAFEKENNY";
 
-    button.addEventListener("click", async () => {
-      try {
-        if (!window.solana || !window.solana.isPhantom) {
-          statusText.textContent = "Please install Phantom wallet.";
-          return;
-        }
+    verifyButton.disabled = false;
+    registerButton.disabled = true;
+    eligible = false;
 
-        button.disabled = true;
-        statusText.textContent = "Connecting wallet...";
+    statusText.textContent = "Wallet connected. Verify your eligibility.";
 
-        const response = await window.solana.connect();
-        const owner = response.publicKey;
+  } catch (error) {
+    console.error(error);
+    statusText.textContent = "Connection error. Check Phantom Devnet.";
+  }
+});
 
-        walletText.textContent = owner.toBase58();
-        statusText.textContent = "Wallet connected. Checking token balance...";
+verifyButton.addEventListener("click", () => {
+  eligible = tokenBalance >= 100;
 
-        const accounts = await connection.getParsedTokenAccountsByOwner(
-          owner,
-          { mint: MINT }
-        );
+  if (eligible) {
+    statusText.textContent =
+      "Congratulations! You meet the test entry requirement.";
+    registerButton.disabled = false;
+  } else {
+    statusText.textContent =
+      "You need at least 100 SAFEKENNY to enter this test.";
+    registerButton.disabled = true;
+  }
+});
 
-        let total = 0;
+registerButton.addEventListener("click", () => {
+  if (!connectedWallet || !eligible) return;
 
-        for (const account of accounts.value) {
-          total += Number(
-            account.account.data.parsed.info.tokenAmount.uiAmountString || 0
-          );
-        }
+  statusText.textContent =
+    "Registration successful! Wallet: " +
+    connectedWallet.toBase58();
 
-        balanceText.textContent = total.toLocaleString("en-US") +
-          " SAFEKENNY";
-
-        statusText.textContent = "Devnet wallet connected successfully.";
-      } catch (error) {
-        console.error(error);
-        statusText.textContent =
-          "Connection error. Check Phantom and make sure it is on Devnet.";
-      } finally {
-        button.disabled = false;
-      }
-    });
-  </script>
+  registerButton.disabled = true;
+});
+</script>
 </body>
 </html>
